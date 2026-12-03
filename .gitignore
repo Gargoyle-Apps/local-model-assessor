@@ -4,6 +4,7 @@
 .agents/
 .continue/
 .opencode/
+/.aws/
 .vscode/
 .idea/
 *.swp
@@ -63,6 +64,7 @@ integrations/IDE-model-management/goose/config.yaml
 integrations/IDE-model-management/pi/settings.json
 integrations/IDE-model-management/pi/models.json
 integrations/IDE-model-management/zed/settings.json
+integrations/IDE-model-management/zed/bedrock/iam-policy.json
 integrations/IDE-model-management/cline/provider-settings.json
 
 integrations/embed-retrieval-stack/out/

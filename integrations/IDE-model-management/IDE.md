@@ -1,6 +1,6 @@
 # IDE Model Management
 
-Docs + config references for IDE agents ↔ `model-data/model-assessor.db`.
+Config references for IDE agents using models from `model-data/model-assessor.db`. Zed can also use hosted models through [Amazon Bedrock](zed/bedrock/README.md).
 
 **Generate:** `./scripts/py scripts/generate-ide-config.py` — `provisioned_models` (+ `models`); `--target continue|cline`, `--active-only`, `--dry-run`. **Sweep (preferred):** `./scripts/py scripts/sweep-ide-config.py` — syncs `is_active` from `ollama list`, regenerates configs for agents named in `software-profile.yaml`, deploys Continue to `~/.continue/config.yaml`. Run after every model add/remove or clone create (`lma-ide-config` skill). Cline/Roo keys sanitize alias (`:` → `-`). Use repo `.venv` via `lma-python-env` skill.
 
@@ -291,17 +291,19 @@ Pi supports a single active model but can cycle between configured models with C
 
 ## Zed (Editor)
 
-**Docs:** [Zed AI — LLM Providers](https://zed.dev/docs/ai/llm-providers), [Configuration](https://zed.dev/docs/ai/configuration)
+**Docs:** [Zed LLM providers](https://zed.dev/docs/ai/llm-providers), [Agent settings](https://zed.dev/docs/ai/agent-settings)
 **Config file:** `settings.json` — see [zed/config-location.md](zed/config-location.md)
 **Default location:** `~/.config/zed/settings.json` (global) or `.zed/settings.json` (project)
 
 Zed auto-discovers pulled Ollama models, but explicit `available_models` lets you set per-model context length, tool support, vision, and thinking capabilities.
 
+For both Ollama and Bedrock in Zed’s model picker, use the [Bedrock setup guide](zed/bedrock/README.md) and merge its provider entries into user settings. Hosted models are selected in Zed. Local roles and provisioning still come from the DB.
+
 ### Role mapping → Zed
 
 | DB query | Zed config |
 |----------|-----------|
-| `role='coding', variant='primary'` | `assistant.default_model` (main agent model) |
+| `role='coding', variant='primary'` | `agent.default_model` (main agent model) |
 | All assessed Ollama models | Listed in `language_models.ollama.available_models` |
 
 Map DB columns to Zed's per-model fields: `tools` → `supports_tools`, `vision` → `supports_images`, `reasoning` → `supports_thinking`, `ctx` → `max_tokens`.
@@ -326,12 +328,11 @@ Map DB columns to Zed's per-model fields: `tools` → `supports_tools`, `vision`
       ]
     }
   },
-  "assistant": {
+  "agent": {
     "default_model": {
       "provider": "ollama",
       "model": "model:tag"
-    },
-    "version": "2"
+    }
   }
 }
 ```
@@ -340,7 +341,7 @@ Map DB columns to Zed's per-model fields: `tools` → `supports_tools`, `vision`
 
 1. Query DB for all assessed models and role assignments
 2. Generate `language_models.ollama.available_models` array (map `ctx` → `max_tokens`, `tools`/`vision`/`reasoning` → `supports_*`)
-3. Set `assistant.default_model` to the primary coding model
+3. Set `agent.default_model` to the primary coding model
 4. Merge into `~/.config/zed/settings.json` (global) or `.zed/settings.json` (project)
 5. Optionally save a copy to `integrations/IDE-model-management/zed/settings.json` as local reference
 

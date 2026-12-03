@@ -10,6 +10,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = ROOT / "scripts/check-local-only.py"
+BEDROCK_ACCOUNT_PATHS = (
+    ".aws/credentials",
+    "integrations/IDE-model-management/zed/bedrock/iam-policy.json",
+)
 
 
 def git(repo, *args):
@@ -51,6 +55,7 @@ def check(repo):
     "integrations/IDE-model-management/pi/models.json",
     "integrations/IDE-model-management/goose/config.yaml",
     "integrations/IDE-model-management/continue/generated/synthetic.yaml",
+    *BEDROCK_ACCOUNT_PATHS,
     "ref/synthetic.md", ".agents/synthetic.md",
     "odd name\nwith newline.log",
 ])
@@ -61,9 +66,13 @@ def test_force_added_local_or_ignored_file_fails(repo, path):
     assert repr(path) in result.stdout
 
 
-def test_documented_paths_still_fail_when_ignore_rule_removed(repo):
+@pytest.mark.parametrize("path", [
+    "integrations/mcp/scout/synthetic-field-guide.md",
+    *BEDROCK_ACCOUNT_PATHS,
+])
+def test_documented_paths_still_fail_when_ignore_rule_removed(repo, path):
     (repo / ".gitignore").write_text("")
-    stage(repo, "integrations/mcp/scout/synthetic-field-guide.md")
+    stage(repo, path)
     result = check(repo)
     assert result.returncode == 1
     assert "documented local-only path" in result.stdout
@@ -75,6 +84,8 @@ def test_templates_placeholders_and_synthetic_fixtures_pass(repo):
         "model-data/new-models.template.yaml",
         "model-data/modelfile/.gitkeep", "integrations/mcp/scout/.gitkeep",
         "integrations/IDE-model-management/continue/generated/.gitkeep",
+        "integrations/IDE-model-management/zed/bedrock/iam-policy.template.json",
+        "integrations/IDE-model-management/zed/bedrock/settings.template.json",
         "tests/fixtures/field_guide_contexts.json",
     ):
         stage(repo, path)

@@ -1,0 +1,23 @@
+{
+  "language_models": {
+    "ollama": {
+      "api_url": "http://127.0.0.1:11434"
+    },
+    "bedrock": {
+      "authentication_method": "named_profile",
+      "profile": "zed-bedrock",
+      "region": "us-west-2",
+      "allow_global": false,
+      "available_models": [
+        {
+          "name": "us.amazon.ergo-1.0",
+          "display_name": "Amazon Ergo 1.0 (Bedrock US)",
+          "max_tokens": 65536,
+          "max_output_tokens": 8192,
+          "supports_tools": true,
+          "supports_images": false
+        }
+      ]
+    }
+  }
+}

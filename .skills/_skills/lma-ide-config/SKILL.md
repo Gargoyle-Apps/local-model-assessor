@@ -1,6 +1,6 @@
 ---
 name: lma-ide-config
-description: "Generate IDE/agent config files from provisioned models in the DB."
+description: "Generate or sweep IDE configs for provisioned local models. Configure Amazon Bedrock in Zed, including mixed Ollama and Bedrock setups."
 triggers:
   - IDE config
   - configure IDE
@@ -9,19 +9,22 @@ triggers:
   - generate config
   - agent config
   - config sweep
+  - Zed + Bedrock
+  - IDE + Bedrock
+  - configure Bedrock in Zed
 dependencies:
   - lma-python-env
   - lma-db-core
-version: "1.1.2"
+version: "1.2.0"
 ---
 
 # LMA IDE Config
 
 ## When to use this skill
 
-Load when the user wants to generate or update IDE/agent configuration files (Continue, Cline, or other supported targets) from the provisioned models in the database.
+For Bedrock in Zed, follow the [setup guide](../../../integrations/IDE-model-management/zed/bedrock/README.md). Skip the DB and sweep for hosted setup with existing Ollama models.
 
-Also load (or run the sweep below) **automatically** whenever model inventory changes — see **Mandatory config sweep**.
+Use the workflow below for DB-backed IDE configuration. Run the sweep when local inventory changes.
 
 ## Mandatory config sweep
 
@@ -89,4 +92,4 @@ For apps without generator support (Zed, Goose, Pi, OpenCode), follow the manual
 - Generated config files under `integrations/IDE-model-management/*/config.*` are gitignored.
 - `integrations/IDE-model-management/cline/provider-settings.json` is also gitignored.
 - The generator reads `provisioned_models` and `models` from the DB.
-- Prefer `sweep-ide-config.py` over ad-hoc `cp` — it keeps `is_active` and IDE paths in sync.
+- For DB-backed configuration, prefer `sweep-ide-config.py` to keep `is_active` and IDE paths in sync.

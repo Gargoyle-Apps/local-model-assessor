@@ -32,10 +32,11 @@ LOCAL_ONLY = (
     "integrations/IDE-model-management/pi/settings.json",
     "integrations/IDE-model-management/pi/models.json",
     "integrations/IDE-model-management/zed/settings.json",
+    "integrations/IDE-model-management/zed/bedrock/iam-policy.json",
     "integrations/embed-retrieval-stack/out/*",
     "integrations/mcp/scout/*",
     "integrations/inference-stacks/results/*",
-    ".cursorrules", ".cursorignore", ".agents/*", ".continue/*", ".opencode/*",
+    ".cursorrules", ".cursorignore", ".agents/*", ".aws/*", ".continue/*", ".opencode/*",
     "opencode.json", "opencode.jsonc", ".venv/*", ".pytest_cache/*", "ref/*",
 )
 KEEP_FILES = (

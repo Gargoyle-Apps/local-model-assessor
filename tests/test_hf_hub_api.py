@@ -89,3 +89,13 @@ def test_list_models_truncates_to_limit():
         result = mod.list_models(author="mlx-community", limit=3)
     assert len(result) == 3
     assert result[0]["id"] == "m0"
+
+
+def test_pagination_stays_on_hub_route():
+    with patch.object(mod.urllib.request, "urlopen") as mock_open:
+        mock_open.return_value = _fake_json_response(
+            [{"id": "test"}], link="https://example.org/api/models?cursor=abc"
+        )
+        with pytest.raises(SystemExit, match="pagination target"):
+            mod.paginate("/models", {"limit": 1})
+        assert mock_open.call_count == 1

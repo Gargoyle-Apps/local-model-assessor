@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "skill": "lma-hf-model-scan",
+  "should_trigger": [
+    "What new Hugging Face models fit my stored hardware and beat our current coder?",
+    "Remember this Hugging Face Models search for the workstation.",
+    "Help me choose Hub filters based on our local memory budget.",
+    "Run the saved HF scan and look for gaps in our database."
+  ],
+  "should_not_trigger": [
+    "Explain this one model card.",
+    "List all the collections from this Hugging Face organization.",
+    "Run the popular Ollama catalog scan.",
+    "Import this GGUF into Ollama.",
+    "Which coding model is already installed?"
+  ]
+}

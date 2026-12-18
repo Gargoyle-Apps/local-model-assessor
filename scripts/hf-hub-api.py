@@ -12,6 +12,8 @@ Usage:
   ./scripts/py scripts/hf-hub-api.py collections --owner mlx-community --recent 10
   ./scripts/py scripts/hf-hub-api.py models --author mlx-community --limit 20
   ./scripts/py scripts/hf-hub-api.py models --search "qwen coder gguf" --limit 10 --json
+  ./scripts/py scripts/hf-hub-api.py scan --show
+  ./scripts/py scripts/hf-hub-api.py scan --also-created
 """
 
 from __future__ import annotations
@@ -49,15 +51,17 @@ def _request(url: str, *, timeout: float = 30.0) -> tuple[Any, str | None]:
 
 def paginate(
     path: str,
-    params: dict[str, str | int],
+    params: dict[str, Any],
     *,
     max_pages: int | None = None,
 ) -> list[Any]:
-    query = urllib.parse.urlencode(params)
+    query = urllib.parse.urlencode(params, doseq=True)
     url = f"{HF_API}{path}?{query}"
     items: list[Any] = []
     pages = 0
     while url:
+        if url.partition("?")[0] != HF_API + path:
+            raise SystemExit("Unexpected Hub pagination target")
         batch, url = _request(url)
         if not isinstance(batch, list):
             raise SystemExit(f"Expected list from {path}, got {type(batch).__name__}")
@@ -194,6 +198,15 @@ def build_parser() -> argparse.ArgumentParser:
     mod.add_argument("--limit", type=int, default=20, help="Max models to return")
     mod.add_argument("--json", action="store_true", help="JSON output")
 
+    scan = sub.add_parser("scan", help="Search from the stored hardware profile (JSON)")
+    setup = scan.add_mutually_exclusive_group()
+    setup.add_argument("--show", action="store_true", help="Preview the current query offline")
+    setup.add_argument("--save-url", help="Save a public Hugging Face Models URL offline")
+    scan.add_argument("--also-created", action="store_true", help="Include newly created repos")
+    scan.add_argument("--limit", type=int, default=30, help="Results per sort (1-200)")
+    scan.add_argument("--allow-mock", action="store_true", default=None,
+                      help="Explicitly use a simulated hardware profile")
+
     return parser
 
 
@@ -204,6 +217,15 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_health()
     if args.command == "collections":
         return cmd_collections(args)
+    if args.command == "scan":
+        import hf_model_scan
+
+        try:
+            result = hf_model_scan.run(args, paginate)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(result, indent=2))
+        return 0
     if args.command == "models":
         if not args.author and not args.search:
             parser.error("models requires --author and/or --search")

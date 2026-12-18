@@ -151,21 +151,12 @@ def _existing_file(path: Path) -> Optional[Path]:
     return path if path.is_file() else None
 
 
-def _resolved_profile(
-    path: Path, source: str, *, allow_mock: Optional[bool]
-) -> ResolvedPath:
-    """Annotate a profile and require explicit opt-in for simulated inventory."""
+def profile_status(
+    data: object, origin: str, *, allow_mock: Optional[bool] = None
+) -> tuple[bool, Optional[str]]:
+    """Apply the same simulation gate to file and SQLite profile snapshots."""
     mode: Optional[str] = None
     is_mock = False
-    if yaml is None:
-        raise PathResolutionError(
-            "PyYAML is required to inspect profiles. Run ./scripts/bootstrap-python.sh"
-        )
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
-        raise PathResolutionError(f"could not read profile {path}: {exc}") from exc
-
     if isinstance(data, dict) and isinstance(data.get("profile"), dict):
         profile = data["profile"]
         raw_mode = profile.get("mode")
@@ -179,10 +170,26 @@ def _resolved_profile(
 
     if is_mock and not mock_profiles_allowed(allow_mock):
         raise PathResolutionError(
-            f"mock profile requires explicit opt-in: {path}. "
+            f"mock profile requires explicit opt-in: {origin}. "
             "Pass --allow-mock, set LMA_ALLOW_MOCK=1, or create "
             "gitignored integrations/lmo/allow-mock for this clone."
         )
+    return is_mock, mode
+
+
+def _resolved_profile(
+    path: Path, source: str, *, allow_mock: Optional[bool]
+) -> ResolvedPath:
+    """Annotate a profile and require explicit opt-in for simulated inventory."""
+    if yaml is None:
+        raise PathResolutionError(
+            "PyYAML is required to inspect profiles. Run ./scripts/bootstrap-python.sh"
+        )
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise PathResolutionError(f"could not read profile {path}: {exc}") from exc
+    is_mock, mode = profile_status(data, str(path), allow_mock=allow_mock)
     return ResolvedPath(path, source, mock=is_mock, profile_mode=mode)
 
 

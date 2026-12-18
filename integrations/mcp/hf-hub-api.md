@@ -76,6 +76,27 @@ Enable on [huggingface.co/settings/mcp](https://huggingface.co/settings/mcp). **
 
 ---
 
+## Hardware-aware scans
+
+Use [`lma-hf-model-scan`](../../.skills/_skills/lma-hf-model-scan/SKILL.md) to set up a search or compare new Hub releases with local role assignments. Run the following from the repository root.
+
+| Command suffix after `./scripts/py scripts/hf-hub-api.py scan` | Effect |
+|---|---|
+| `--show` | Preview the saved or proposed URL offline without writing anything. |
+| `--save-url '<public Models URL>'` | Validate and replace this hardware's saved search offline. Pass `https://huggingface.co/models` to restore the hardware-only default. |
+| No flags | Run the saved or proposed query with up to 30 results. |
+| `--also-created --limit 50` | Include a second pass for recently created repositories, with up to 50 per sort. The limit accepts 1 to 200. |
+
+**Target selection.** The helper uses `lma_paths.py` resolution, including LMO and environment overrides. If only a template or no file resolves, it can read the existing `hardware_profile` snapshot in the selected database. Invalid explicit overrides fail. A snapshot can be stale. Only use `--allow-mock` for an explicitly requested simulation. The usual per-clone flag and environment policy also apply.
+
+**Base filter.** The helper maps recognized chip names in `system.gpu` or `system.cpu` to a [Hub hardware](https://huggingface.co/docs/hub/en/hardware) identifier. Otherwise it caps `num_parameters` at roughly one billion parameters per GB of `total_available - os_headroom_gb`, rounded down with a 1B minimum. This 8-bit weights-only heuristic can miss larger quantized models. Always check actual files, runtime support, cache and overhead before recommending a model.
+
+**Pasted searches.** Only public HTTPS URLs at `huggingface.co/models` are accepted. Keep credentials and private search terms out of URLs. A missing base filter is filled in. Conflicting recognized hardware and over-budget fallback maxima are rejected. The helper accepts one `hardware`, one `pipeline_tag`, `apps`, `library`, `language`, `license`, `other`, `search`, `num_parameters` (such as `min:6B,max:32B`) and `sort` (`trending`, `created`, `modified`, `downloads`, `likes`). Page numbers are discarded. Run separate searches for different tasks. The helper translates browser sort and tag fields to [Hub API filters](https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_api#huggingface_hub.HfApi.list_models) and sends only query parameters to the public Hub.
+
+**Local state.** One file per hardware configuration under `integrations/mcp/scout/hf-model-scan/` stores an optional normalized search, last successful scan time and observed repository revisions. Simulations use separate state. Changing the search retains this hardware's history. Failed requests do not advance it. Each scan returns a bounded sample, with overlapping results merged and declared quantizations grouped by upstream ID. A new revision can be a documentation update.
+
+**Comparison.** SQLite opens read-only. Exact repository identifiers or Hugging Face URLs provide initial matches. Name similarities with Ollama tags appear separately as `possible_aliases`. Verify them against the cards. The current role list omits superseded entries and any marked removed. Older databases without `inventory_status` are flagged. A recognized chip without a full budget permits discovery only. No weights are pulled or roles changed.
+
 ## Scout folder
 
 Write multi-step discovery to `integrations/mcp/scout/` (gitignored). Log **both** REST totals and MCP drill-down notes. See [huggingface-mcp.md](huggingface-mcp.md) § Scout folder.

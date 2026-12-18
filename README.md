@@ -1,6 +1,6 @@
 # Local Model Assessor
 
-**Version 2.13.0** — bump criteria: [AGENTS.md](AGENTS.md#lma-version).
+**Version 2.14.0** — bump criteria: [AGENTS.md](AGENTS.md#lma-version).
 
 For **tool-calling agents** in IDEs (Cursor, Cline, Continue, …): query SQLite and run repo scripts — not for chat-only LLMs without shell access.
 
@@ -10,7 +10,7 @@ For **tool-calling agents** in IDEs (Cursor, Cline, Continue, …): query SQLite
 
 ## Repo vs Local
 
-Ships **scripts, schema, templates** — empty `model-assessor.db` until you init, profile, assess. **`Brewfile`:** optional `brew bundle` → `libpq` (keg-only; see `brew info libpq`); not needed for Docker stack (`docker compose exec`). **Tracked:** templates under `computer-profile/`, `model-data/` (e.g. `*.template.yaml`, `modelfile/.gitkeep`), `scripts/`, `.skills/` + `.skills-harness/` (skills harness; see [Skills harness](#skills-harness-third-party)), `integrations/` (copy-out: IDE + embed stack + `mcp/scout/.gitkeep` + optional LMO contract + inference-stack profiles and reference configs). **Gitignored:** `computer-profile/hardware-profile.yaml`, `computer-profile/software-profile.yaml`, `model-data/*.db` and SQLite sidecars (`*.db-*`), `model-data/assessed-models.md`, `model-data/new-models.yaml`, `model-data/model-lookup.json`, generated modelfiles, `integrations/mcp/scout/*` (scout notes and field guides), `integrations/inference-stacks/results/*` (benchmark output), `integrations/lmo/paths.yaml`, `integrations/lmo/allow-mock`, local IDE copies (`integrations/IDE-model-management/*/generated/*`, `continue/config.yaml`, `cline/provider-settings.json`, `opencode/opencode.json`, `goose/config.yaml`, `pi/settings.json`, `pi/models.json`, `zed/settings.json`; root `opencode.json` and `opencode.jsonc`), `integrations/embed-retrieval-stack/out/`, `ref/`, `.cursorignore`, `.cursorrules`, `.agents/`, `.continue/`, `.opencode/`, `.venv/`, `.pytest_cache/`. Generated IDE, modelfile, scout, and benchmark-results `.gitkeep` placeholders remain tracked. Details: [AGENTS.md](AGENTS.md) + `.gitignore`.
+Ships **scripts, schema, templates** — empty `model-assessor.db` until you init, profile, assess. **`Brewfile`:** optional `brew bundle` → `libpq` (keg-only; see `brew info libpq`); not needed for Docker stack (`docker compose exec`). **Tracked:** templates under `computer-profile/`, `model-data/` (e.g. `*.template.yaml`, `modelfile/.gitkeep`), `scripts/`, `.skills/` + `.skills-harness/` (skills harness; see [Skills harness](#skills-harness-third-party)), `integrations/` (copy-out: IDE + embed stack + `mcp/scout/.gitkeep` + optional LMO contract + inference-stack profiles and reference configs). **Gitignored:** `computer-profile/hardware-profile.yaml`, `computer-profile/software-profile.yaml`, `model-data/*.db` and SQLite sidecars (`*.db-*`), `model-data/assessed-models.md`, `model-data/new-models.yaml`, `model-data/model-lookup.json`, generated modelfiles, `integrations/mcp/scout/*` (scout notes, field guides, and `hf-model-scan/` saved searches and revision history), `integrations/inference-stacks/results/*` (benchmark output), `integrations/lmo/paths.yaml`, `integrations/lmo/allow-mock`, local IDE copies (`integrations/IDE-model-management/*/generated/*`, `continue/config.yaml`, `cline/provider-settings.json`, `opencode/opencode.json`, `goose/config.yaml`, `pi/settings.json`, `pi/models.json`, `zed/settings.json`; root `opencode.json` and `opencode.jsonc`), `integrations/embed-retrieval-stack/out/`, `ref/`, `.cursorignore`, `.cursorrules`, `.agents/`, `.continue/`, `.opencode/`, `.venv/`, `.pytest_cache/`. Generated IDE, modelfile, scout, and benchmark-results `.gitkeep` placeholders remain tracked. Details: [AGENTS.md](AGENTS.md) + `.gitignore`.
 
 Actual and hypothetical assessments share this boundary: profiles, database contents, installed-model inventories, reports, and machine-specific conclusions stay local. Custom `LMA_DB` files must also be ignored and untracked. Shared procedures and references may use source-backed public facts or clearly labeled synthetic fixtures, with no assumed hardware target. Field guides record target, profile source, and actual/hypothetical/unknown status separately from the executing host; see the [hardware context contract](.skills/_skills/lma-model-field-guide/references/hardware-context.md). They read existing data without editing profiles or databases. `./scripts/query-db.sh --readonly "SQL"` honors `LMA_DB`.
 
@@ -59,6 +59,8 @@ cp -r /path/to/local-model-assessor .model-assessor
 │   ├── sweep-ide-config.py          # Sync is_active, regenerate + deploy IDE configs
 │   ├── generate-stack-handoff.py    # Postgres/pgvector/AGE + embedding handoff
 │   ├── import-profiles.py
+│   ├── hf-hub-api.py                # Hub REST discovery and hardware-aware scans
+│   ├── hf_model_scan.py             # query validation, local history and DB comparison
 │   ├── lma_paths.py                 # resolve DB + profile paths (optional LMO)
 │   ├── export-lmo-snapshot.py       # zip hardware/software/DB for LMO study
 │   ├── reconcile-inventory.py       # present/removed vs ollama list (+ history seed)
@@ -191,6 +193,18 @@ What model should I use for [vision tasks / creative writing / RAG / etc.]?
 3. `./scripts/py scripts/add-model-from-yaml.py model-data/new-models.yaml` then `./scripts/py scripts/export-assessed-models.py`
 
 **Discover:** `LLM-prompts/ollama-search.md` → [Ollama popular](https://ollama.com/search?o=popular), cap 7, same import flow; sets `meta.last_ollama_scan`. Cloud-only models are excluded — check [HuggingFace](https://huggingface.co) for local alternatives.
+
+### Scan Hugging Face for upgrades
+
+Ask [`lma-hf-model-scan`](.skills/_skills/lma-hf-model-scan/SKILL.md) to “scan Hugging Face for models that improve on our coding models” or “help me save a Hub search for this machine.” The skill starts from your stored hardware and compares local candidates with existing roles. You can use its suggested query as is, or choose filters on the Hub and paste back the public Models URL.
+
+```bash
+./scripts/py scripts/hf-hub-api.py scan --show
+./scripts/py scripts/hf-hub-api.py scan --save-url 'https://huggingface.co/models?pipeline_tag=text-generation&sort=trending'
+./scripts/py scripts/hf-hub-api.py scan --also-created
+```
+
+Saving a query is optional. The CLI returns discovery evidence for the skill to assess. It keeps the database read-only. See [hardware resolution, filters and local history](integrations/mcp/hf-hub-api.md#hardware-aware-scans).
 
 ---
 
